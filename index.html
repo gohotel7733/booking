@@ -2,9 +2,11 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Antique&text=%E4%BC%81%E6%A5%AD%E5%AE%B6%E5%A4%A7%E9%A3%AF%E5%BA%97&display=swap" rel="stylesheet">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>線上訂房</title>
-<!-- 訂房網頁 index.html v31（2026-12-02）：放在 GitHub Pages，資料存在 Google 試算表 -->
+<!-- 訂房網頁 index.html v33（2026-12-02）：放在 GitHub Pages，資料存在 Google 試算表 -->
 <style>
   :root { --ink:#1f2a2e; --muted:#6b767a; --line:#e4e7e8; --bg:#f6f4f0; --card:#fff; --accent:#06c755; --accent-dk:#05a948; --gold:#a8854a; --warn:#c0392b; }
   * { box-sizing:border-box; }
@@ -13,7 +15,7 @@
   header { background:linear-gradient(160deg,#1c2f57 0%,#14233f 55%,#0d1a33 100%); color:#e2c37e; padding:16px 16px 13px; text-align:center; }
   header .brand { display:flex; align-items:flex-end; justify-content:center; gap:10px; margin:0 auto 9px; }
   header .logo { display:block; width:auto; height:56px; }
-  header .hotel { font-family:"Microsoft JhengHei","微軟正黑體","PingFang TC","Noto Sans TC",sans-serif; font-size:21px; font-weight:700; letter-spacing:.14em; color:#e2c37e; line-height:1; margin-bottom:9px; }
+  header .hotel { font-family:"Zen Antique","Noto Serif TC","PMingLiU",serif; font-size:24px; font-weight:400; letter-spacing:.14em; color:#e2c37e; line-height:1; margin-bottom:9px; }
   header .sub { font-size:12.5px; font-weight:600; color:#cfb47a; letter-spacing:.14em; }
   header .gift { width:23px; height:20px; vertical-align:-4px; margin-left:3px; }
   main { max-width:520px; margin:0 auto; padding:14px 14px 120px; }
@@ -60,6 +62,12 @@
   .room .dl span { display:inline-block; white-space:nowrap; margin-right:10px; }
   .room .dl b { color:var(--ink); font-weight:600; }
   .again { width:100%; margin-top:16px; background:#fff; color:var(--gold); border:1.5px solid var(--gold); }
+  .room { cursor:default; }
+  .room .step { display:inline-flex; align-items:center; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:#fff; margin-top:8px; }
+  .room .step button { width:36px; height:34px; padding:0; border-radius:0; background:#fff; color:var(--gold); font-size:20px; font-weight:700; }
+  .room .step button:disabled { color:#ccc; background:#fff; }
+  .room .step .q { min-width:30px; text-align:center; font-weight:700; font-size:17px; }
+  .room .tagq { display:inline-block; font-size:12px; background:var(--gold); color:#fff; border-radius:20px; padding:1px 8px; margin-left:6px; vertical-align:2px; }
   .room .pr s { display:block; font-size:12px; color:var(--muted); }
 
   /* 處理訂單頁 */
@@ -99,10 +107,9 @@
     <div class="card">
       <h2><span class="n">2</span>選擇房型</h2>
       <div id="rooms"><p class="hint">選好日期後，會顯示可訂房型與價格</p></div>
-      <p class="hint" style="margin-top:4px">想訂兩種房型嗎？先送出一種，完成畫面可以按「再加訂另一種房型」。</p>
-      <div class="row2" id="qty" hidden>
-        <label>間數<select id="rn"></select></label>
-        <label>人數<select id="gn"></select></label>
+      <p class="hint" style="margin-top:4px">按「＋」選間數，可以同時訂 3 種房型。<br>不同日期要住不同房型？送出後按「再加訂一筆」即可。</p>
+      <div id="qty" hidden style="margin-top:12px">
+        <label>總人數<select id="gn"></select></label>
       </div>
     </div>
 
@@ -134,7 +141,8 @@
     <div class="id" id="dId"></div>
     <p class="hint" style="margin-top:10px">櫃檯確認房況後，會透過官方 LINE 通知您結果。<br>您現在可以關閉這個頁面。</p>
     <div class="sum" id="dSum"></div>
-    <button type="button" class="again" id="again">＋ 再加訂另一種房型（同樣日期）</button>
+    <button type="button" class="again" id="again">＋ 再加訂一筆（可選不同日期、房型）</button>
+    <p class="hint" style="font-size:12px;margin-top:8px">姓名、電話會自動帶入，只要重新選日期和房型。</p>
     <div class="perks">💎 官方 LINE 會員禮遇：入住免填資料・房型優先升等</div>
   </div>
 </main>
@@ -149,6 +157,7 @@
       <label>付款方式（確認後會把付款資訊傳給客人）<select id="pay"></select></label>
       <label>給客人的留言（選填）<textarea id="note" rows="2" maxlength="200" placeholder="例如：已幫您升等"></textarea></label>
       <div class="btns" id="acBtns"><button type="button" data-k="ok">✅ 確認訂房</button><button type="button" class="b-full" data-k="full">🈵 客滿</button></div>
+      <div class="btns" id="acPaidBox" hidden><button type="button" data-k="paid" style="grid-column:1/3">💰 已收到付款</button></div>
       <div class="btns" id="acCancelBox" hidden><button type="button" class="b-cancel" data-k="cancel" style="grid-column:1/3">❎ 取消這張訂單（客人臨時取消時才需要）</button></div>
       <div id="ask" hidden><p id="askT"></p><div class="btns"><button type="button" class="b-ghost" id="askBack">返回</button><button type="button" id="go">確定送出</button></div></div>
     </div>
@@ -168,7 +177,7 @@
   var T = Q.t || '';
   var $ = function (id) { return document.getElementById(id); };
   var WEEK = ['日', '一', '二', '三', '四', '五', '六'];
-  var data = null, quote = [], sel = null, quoteSeq = 0;
+  var data = null, quote = [], sel = {}, quoteSeq = 0;
 
   // 向 Google 試算表的程式拿資料（不帶 Google 登入資訊，所以登入幾個 Google 帳號都沒關係）
   function call(fn) {
@@ -209,7 +218,7 @@
 
   function loadQuote() {
     var ci = $('ci').value, co = $('co').value;
-    sel = null; $('qty').hidden = true; updateTotal();
+    sel = {}; $('qty').hidden = true; updateTotal();
     if (!ci || !co) return;
     var n = nightsOf(ci, co);
     $('nights').textContent = n > 0 ? md(ci) + ' 入住 → ' + md(co) + ' 退房，共 ' + n + ' 晚' : '';
@@ -223,56 +232,75 @@
     }).catch(function () { $('rooms').innerHTML = '<p class="err">查詢失敗，請重新選擇日期</p>'; });
   }
 
+  var MAX_TYPES = 3;   // 一次最多訂幾種房型
+  function pickedNames() { return Object.keys(sel).filter(function (k) { return sel[k] > 0; }); }
   function renderRooms() {
     var box = $('rooms'); box.innerHTML = '';
     if (!quote.length) { box.appendChild(el('p', 'hint', '這段日期的房間都已訂滿或未開放，請換個日期試試，或直接在官方 LINE 留言詢問我們 🙏')); return; }
-    quote.forEach(function (r, i) {
-      var lab = el('label', 'room' + (r.available ? '' : ' off'));
-      var rb = el('input'); rb.type = 'radio'; rb.name = 'rm'; rb.value = i; rb.disabled = !r.available;
+    quote.forEach(function (r) {
+      var card = el('div', 'room'); card.setAttribute('data-room', r.name);
       var info = el('div', 'info');
-      info.appendChild(el('div', 'nm', r.name));
+      var nm = el('div', 'nm', r.name); nm.appendChild(el('span', 'tagq')); info.appendChild(nm);
       if (r.desc) info.appendChild(el('div', 'ds', r.desc));
       if (r.daily && r.daily.length) {   // 每晚的價格
         var dl = el('div', 'dl');
         r.daily.forEach(function (x) { var sp = el('span', null, md(x.d) + ' '); sp.appendChild(el('b', null, '$' + money(x.p))); dl.appendChild(sp); });
         info.appendChild(dl);
       }
-      info.appendChild(el('span', 'tag', r.available ? (r.left <= 3 ? '僅剩 ' + r.left + ' 間' : '可預訂') + '・最多 ' + r.maxGuests + ' 人' : (r.total ? '已客滿' : '此日期未開放')));
+      info.appendChild(el('span', 'tag', (r.left <= 3 ? '僅剩 ' + r.left + ' 間' : '可預訂') + '・最多 ' + r.maxGuests + ' 人'));
       var pr = el('div', 'pr');
-      if (r.total) {
-        if (r.base > r.total) pr.appendChild(el('s', null, 'NT$' + money(r.base)));
-        pr.appendChild(el('b', null, 'NT$' + money(r.total))); pr.appendChild(el('small', null, r.nights + ' 晚合計'));
-      }
-      lab.appendChild(rb); lab.appendChild(info); lab.appendChild(pr);
-      rb.addEventListener('change', function () { pick(i); });
-      box.appendChild(lab);
+      if (r.base > r.total) pr.appendChild(el('s', null, 'NT$' + money(r.base)));
+      pr.appendChild(el('b', null, 'NT$' + money(r.total))); pr.appendChild(el('small', null, r.nights + ' 晚／間'));
+      var st = el('div', 'step'), minus = el('button', 'm', '−'), num = el('span', 'q', '0'), plus = el('button', 'p', '＋');
+      minus.type = plus.type = 'button';
+      minus.addEventListener('click', function () { setQty(r, (sel[r.name] || 0) - 1); });
+      plus.addEventListener('click', function () { setQty(r, (sel[r.name] || 0) + 1); });
+      st.appendChild(minus); st.appendChild(num); st.appendChild(plus); pr.appendChild(st);
+      card.appendChild(info); card.appendChild(pr);
+      box.appendChild(card);
+    });
+    refreshRooms();
+  }
+  function setQty(r, n) {
+    var max = Math.min(r.left, 5);
+    if (n > max) { if (max < 5) alert('「' + r.name + '」這幾天只剩 ' + r.left + ' 間'); n = max; }
+    if (n > 0 && !(sel[r.name] > 0) && pickedNames().length >= MAX_TYPES) { alert('一次最多訂 ' + MAX_TYPES + ' 種房型；其他房型可以送出後按「再加訂一筆」。'); return; }
+    sel[r.name] = Math.max(0, n);
+    refreshRooms(); fillGuests(); updateTotal();
+  }
+  function refreshRooms() {
+    Array.prototype.forEach.call(document.querySelectorAll('#rooms .room'), function (c) {
+      var name = c.getAttribute('data-room'), n = sel[name] || 0, r = quote.filter(function (x) { return x.name === name; })[0];
+      c.classList.toggle('sel', n > 0);
+      c.querySelector('.q').textContent = n;
+      c.querySelector('.tagq').textContent = n > 0 ? '已選 ' + n + ' 間' : '';
+      c.querySelector('.tagq').style.display = n > 0 ? '' : 'none';
+      c.querySelector('.m').disabled = n <= 0;
+      c.querySelector('.p').disabled = n >= Math.min(r.left, 5) || (n === 0 && pickedNames().length >= MAX_TYPES);
     });
   }
-
-  function pick(i) {
-    sel = quote[i];
-    Array.prototype.forEach.call(document.querySelectorAll('.room'), function (e, j) { e.classList.toggle('sel', j === i); });
-    var rn = $('rn'); rn.innerHTML = '';
-    for (var k = 1; k <= Math.min(sel.left, 5); k++) rn.appendChild(new Option(k + ' 間', k));
-    fillGuests(); $('qty').hidden = false; updateTotal();
-  }
+  function picked() { return quote.filter(function (r) { return sel[r.name] > 0; }); }
   function fillGuests() {
-    var gn = $('gn'), prev = Number(gn.value) || sel.maxGuests, max = sel.maxGuests * Number($('rn').value);
+    var ps = picked();
+    if (!ps.length) { $('qty').hidden = true; return; }
+    var gn = $('gn'), max = ps.reduce(function (a, r) { return a + r.maxGuests * sel[r.name]; }, 0);
+    var prev = Number(gn.value) || ps.reduce(function (a, r) { return a + Math.min(2, r.maxGuests) * sel[r.name]; }, 0);
     gn.innerHTML = '';
     for (var k = 1; k <= max; k++) gn.appendChild(new Option(k + ' 人', k));
-    gn.value = Math.min(prev, max);
+    gn.value = Math.min(prev, max); $('qty').hidden = false;
   }
-  $('rn').addEventListener('change', function () { fillGuests(); updateTotal(); });
   ['nm', 'ph'].forEach(function (id) { $(id).addEventListener('input', updateTotal); });
 
   function updateTotal() {
-    if (!sel) { $('tot').textContent = 'NT$ —'; $('totd').textContent = '尚未選擇房型'; }
+    var ps = picked();
+    if (!ps.length) { $('tot').textContent = 'NT$ —'; $('totd').textContent = '尚未選擇房型'; }
     else {
-      var rn = Number($('rn').value) || 1;
-      $('tot').textContent = 'NT$' + money(sel.total * rn);
-      $('totd').textContent = sel.name + ' × ' + rn + ' 間・' + sel.nights + ' 晚';
+      var tot = 0, rooms = 0;
+      ps.forEach(function (r) { tot += r.total * sel[r.name]; rooms += sel[r.name]; });
+      $('tot').textContent = 'NT$' + money(tot);
+      $('totd').textContent = (ps.length > 1 ? ps.length + ' 種房型・' : ps[0].name + '・') + rooms + ' 間・' + ps[0].nights + ' 晚';
     }
-    $('sb').disabled = !(sel && $('nm').value.trim() && $('ph').value.trim().length >= 8);
+    $('sb').disabled = !(ps.length && $('nm').value.trim() && $('ph').value.trim().length >= 8);
   }
 
   $('needTax').addEventListener('change', function () { $('taxBox').hidden = !this.checked; });
@@ -293,7 +321,9 @@
     if (!$('ar').value) { alert('請選擇預計抵達時間'); $('ar').focus(); return; }
     var taxId = $('needTax').checked ? $('tx').value.replace(/\D/g, '') : '';   // 2259-8925 也可以
     if ($('needTax').checked && !/^\d{8}$/.test(taxId)) { alert('統一編號是 8 位數字，請確認'); $('tx').focus(); return; }
-    var f = { checkin: $('ci').value, checkout: $('co').value, room: sel.name, rooms: $('rn').value, guests: $('gn').value,
+    var items = picked().map(function (r) { return { room: r.name, rooms: sel[r.name] }; });
+    var totalRooms = items.reduce(function (a, x) { return a + x.rooms; }, 0);
+    var f = { checkin: $('ci').value, checkout: $('co').value, items: items, guests: $('gn').value,
               name: $('nm').value.trim(), phone: phone, arrival: $('ar').value, note: $('nt').value.trim(),
               taxId: taxId, taxTitle: $('needTax').checked ? $('tt').value.trim() : '' };
     $('sb').disabled = true; $('sb').textContent = '送出中…';
@@ -302,21 +332,22 @@
       if (!r.ok) { alert(r.msg); updateTotal(); if (r.refresh) loadQuote(); return; }
       $('f').hidden = true; $('bar').hidden = true; $('done').hidden = false;
       $('dId').textContent = '訂單編號 #' + r.id;
-      var rows = [['入住', md(f.checkin)], ['退房', md(f.checkout) + '（' + nightsOf(f.checkin, f.checkout) + ' 晚）'],
-                  ['房型', f.room + ' × ' + f.rooms + ' 間'], ['人數', f.guests + ' 人'], ['姓名', f.name], ['預計抵達', f.arrival]];
+      var rows = [['入住', md(f.checkin)], ['退房', md(f.checkout) + '（' + nightsOf(f.checkin, f.checkout) + ' 晚）']];
+      items.forEach(function (x, j) { rows.push([j ? '' : '房型', x.room + ' × ' + x.rooms + ' 間']); });
+      rows.push(['人數', f.guests + ' 人'], ['姓名', f.name], ['預計抵達', f.arrival]);
       if (f.taxId) rows.push(['統編', f.taxId + (f.taxTitle ? '｜' + f.taxTitle : '')]);
-      if (r.daily && r.daily.length) r.daily.forEach(function (x, j) { rows.push([j ? '' : '每晚房價' + (Number(f.rooms) > 1 ? '（每間）' : ''), md(x.d) + '　NT$' + money(x.p)]); });
+      if (r.daily && r.daily.length) r.daily.forEach(function (x, j) { rows.push([j ? '' : '每晚房價' + (totalRooms > 1 ? '（合計）' : ''), md(x.d) + '　NT$' + money(x.p)]); });
       rows.push(['預估總價', 'NT$' + money(r.total)]);
       var s = $('dSum'); s.innerHTML = '';
       rows.forEach(function (x) { var d = el('div'); d.appendChild(el('span', null, x[0])); d.appendChild(el('span', null, x[1])); s.appendChild(d); });
       window.scrollTo(0, 0);
     }).catch(function () { $('sb').textContent = '送出訂房'; updateTotal(); alert('送出失敗，請稍後再試，或直接在官方 LINE 留言給我們。'); });
   });
-  // 再加訂另一種房型：日期、姓名、電話都保留，重新查房況
+  // 再加訂一筆：姓名、電話、抵達時間都保留，可以改日期、選別的房型
   $('again').addEventListener('click', function () {
     $('done').hidden = true; $('f').hidden = false; $('bar').hidden = false;
-    sel = null; $('qty').hidden = true; $('nt').value = ''; updateTotal(); loadQuote();
-    setTimeout(function () { $('rooms').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+    $('nt').value = ''; loadQuote();
+    setTimeout(function () { $('ci').scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 50);
   });
 
   // ===== 處理訂單模式（網址有 ?o=訂單編號&k=處理碼）=====
@@ -335,18 +366,18 @@
       if (!o.pending) $('acSt').appendChild(el('span', 'hint', '  ' + (o.handler || '') + ' ' + (o.handledAt || '')));
       row('姓名', o.name); row('電話', o.phone); row('入住', o.stay); row('房型', o.room); row('預計抵達', o.arrival);
       row('預估總價', o.total); row('每晚房價', String(o.daily || '').replace(/、/g, '\n')); row('客群', o.seg); row('備註', o.note); row('偏好', o.prefs); row('⚠️ 櫃檯註記', o.memo);
-      row('統編', o.tax); row('付款方式', o.pay);
+      row('統編', o.tax); row('付款方式', o.pay); row('付款狀態', o.payStatus ? o.payStatus + (o.payDue ? '（期限 ' + o.payDue + '）' : '') : '');
       if (!o.pending) $('acMain').classList.add('isdone');
       if (o.pending || o.confirmed) {
         $('act').hidden = false;
         (o.pays || []).forEach(function (n) { var op = el('option', null, n); if (n === o.pay) op.selected = true; $('pay').appendChild(op); });
         try { $('who').value = localStorage.getItem('who') || ''; } catch (e) {}
-        if (!o.pending) { $('acBtns').hidden = true; $('acCancelBox').hidden = false; $('pay').parentNode.hidden = true; $('note').parentNode.hidden = true; }
+        if (!o.pending) { $('acBtns').hidden = true; $('acCancelBox').hidden = false; $('acPaidBox').hidden = !o.canPaid; $('pay').parentNode.hidden = true; $('note').parentNode.hidden = true; }
       }
     }).catch(function () { $('acLoading').textContent = '網路不穩，請重新整理這個頁面。'; });
-    var ASK = function (k) { return { ok: '確定要通知「' + O.name + '」訂房成功，並扣 ' + O.rooms + ' 間房嗎？', full: '確定要通知「' + O.name + '」客滿嗎？', cancel: '確定要取消這張訂單、通知客人並補回房數嗎？' }[k]; };
+    var ASK = function (k) { return { ok: '確定要通知「' + O.name + '」訂房成功，並扣房（' + String(O.room || '').split('｜')[0].replace(/\n/g, '、') + '）嗎？', full: '確定要通知「' + O.name + '」客滿嗎？', cancel: '確定要取消這張訂單、通知客人並補回房數嗎？', paid: '確定已收到「' + O.name + '」的付款 ' + O.total + ' 嗎？（不會通知客人）' }[k]; };
     Array.prototype.forEach.call(document.querySelectorAll('#act button[data-k]'), function (b) {
-      b.addEventListener('click', function () { kind = b.getAttribute('data-k'); $('askT').textContent = ASK(kind); $('ask').hidden = false; $('go').className = kind === 'ok' ? '' : (kind === 'full' ? 'b-full' : 'b-cancel'); });
+      b.addEventListener('click', function () { kind = b.getAttribute('data-k'); $('askT').textContent = ASK(kind); $('ask').hidden = false; $('go').className = (kind === 'ok' || kind === 'paid') ? '' : (kind === 'full' ? 'b-full' : 'b-cancel'); });
     });
     $('askBack').addEventListener('click', function () { $('ask').hidden = true; });
     $('go').addEventListener('click', function () {
