@@ -6,7 +6,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Zen+Antique&text=%E4%BC%81%E6%A5%AD%E5%AE%B6%E5%A4%A7%E9%A3%AF%E5%BA%97&display=swap" rel="stylesheet">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>線上訂房</title>
-<!-- 訂房網頁 index.html v33（2026-12-02）：放在 GitHub Pages，資料存在 Google 試算表 -->
+<!-- 訂房網頁 index.html v35（2026-12-02）：放在 GitHub Pages，資料存在 Google 試算表 -->
 <style>
   :root { --ink:#1f2a2e; --muted:#6b767a; --line:#e4e7e8; --bg:#f6f4f0; --card:#fff; --accent:#06c755; --accent-dk:#05a948; --gold:#a8854a; --warn:#c0392b; }
   * { box-sizing:border-box; }
@@ -95,7 +95,13 @@
 
   <form id="f" hidden autocomplete="on" onsubmit="return false">
     <div class="card">
-      <h2><span class="n">1</span>選擇日期</h2>
+      <h2><span class="n">1</span>手機號碼</h2>
+      <label>手機<input id="ph" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="0912345678"></label>
+      <p class="hint">方便我們確認訂房，並帶入您之前留過的資料。</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">2</span>選擇日期</h2>
       <div class="row2">
         <label>入住日<input type="date" id="ci" required></label>
         <label>退房日<input type="date" id="co" required></label>
@@ -105,7 +111,7 @@
     </div>
 
     <div class="card">
-      <h2><span class="n">2</span>選擇房型</h2>
+      <h2><span class="n">3</span>選擇房型</h2>
       <div id="rooms"><p class="hint">選好日期後，會顯示可訂房型與價格</p></div>
       <p class="hint" style="margin-top:4px">按「＋」選間數，可以同時訂 3 種房型。<br>不同日期要住不同房型？送出後按「再加訂一筆」即可。</p>
       <div id="qty" hidden style="margin-top:12px">
@@ -114,9 +120,8 @@
     </div>
 
     <div class="card">
-      <h2><span class="n">3</span>聯絡資料</h2>
+      <h2><span class="n">4</span>聯絡資料</h2>
       <label>姓名<input id="nm" maxlength="30" autocomplete="name" placeholder="入住人姓名"></label>
-      <label>手機<input id="ph" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="0912345678"></label>
       <label>預計抵達時間（必填）
         <select id="ar">
           <option value="" selected disabled>請選擇</option>
@@ -225,7 +230,7 @@
     $('dateErr').hidden = true;
     $('rooms').innerHTML = '<p class="hint">查詢房況中…</p>';
     var seq = ++quoteSeq;
-    call('getQuote', T, ci, co).then(function (d) {
+    call('getQuote', T, ci, co, $('ph').value.trim()).then(function (d) {
       if (seq !== quoteSeq) return;
       if (!d.ok) { $('rooms').innerHTML = ''; $('dateErr').textContent = d.msg; $('dateErr').hidden = false; return; }
       quote = (d.rooms || []).filter(function (r) { return r.available; }); renderRooms();   // 客滿、未開放的房型不顯示
@@ -305,9 +310,11 @@
 
   $('needTax').addEventListener('change', function () { $('taxBox').hidden = !this.checked; });
   // 打完電話：到客人名單找預先建好的資料，自動帶出統編、抬頭
+  var lastPh = '';
   $('ph').addEventListener('change', function () {
     var v = $('ph').value.trim();
     if (v.replace(/\D/g, '').length < 8) return;
+    if (v.replace(/\D/g, '') !== lastPh) { lastPh = v.replace(/\D/g, ''); if ($('ci').value && $('co').value) loadQuote(); }   // 依電話重新報會員價
     call('phoneLookup', T, v).then(function (r) {
       if (!r) return;
       if (r.name && !$('nm').value.trim()) $('nm').value = r.name;
