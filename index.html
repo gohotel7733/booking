@@ -6,7 +6,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Zen+Antique&text=%E4%BC%81%E6%A5%AD%E5%AE%B6%E5%A4%A7%E9%A3%AF%E5%BA%97&display=swap" rel="stylesheet">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>線上訂房</title>
-<!-- 訂房網頁 index.html v36（2026-12-02）：放在 GitHub Pages，資料存在 Google 試算表 -->
+<!-- 訂房網頁 index.html v38（2026-12-02）：放在 GitHub Pages，資料存在 Google 試算表 -->
 <style>
   :root { --ink:#1f2a2e; --muted:#6b767a; --line:#e4e7e8; --bg:#f6f4f0; --card:#fff; --accent:#06c755; --accent-dk:#05a948; --gold:#a8854a; --warn:#c0392b; }
   * { box-sizing:border-box; }
@@ -53,6 +53,7 @@
   .sum { text-align:left; margin-top:18px; border-top:1px dashed var(--line); padding-top:14px; font-size:15px; }
   .sum div { display:flex; justify-content:space-between; padding:3px 0; }
   .sum span:first-child { color:var(--muted); }
+  .sum .est { margin:10px 0 0; padding:8px 10px; border-radius:8px; background:#fff6e0; color:#7a5600; font-size:13px; text-align:left; }
   .perks { font-size:13px; color:var(--muted); margin-top:16px; line-height:1.7; }
   label.chk { display:flex; align-items:center; gap:8px; color:var(--ink); font-size:15px; margin:4px 0 10px; }
   label.chk input { width:20px; height:20px; margin:0; padding:0; flex:none; -webkit-appearance:checkbox; appearance:checkbox; accent-color:var(--gold); }
@@ -68,6 +69,8 @@
   .room .step button:disabled { color:#ccc; background:#fff; }
   .room .step .q { min-width:30px; text-align:center; font-weight:700; font-size:17px; }
   .room .tagq { display:inline-block; font-size:12px; background:var(--gold); color:#fff; border-radius:20px; padding:1px 8px; margin-left:6px; vertical-align:2px; }
+  .chg { border:1.5px solid var(--gold); background:#fffbf4; }
+  .chg h2 { color:var(--gold); }
   .room .pr s { display:block; font-size:12px; color:var(--muted); }
 
   /* 處理訂單頁 */
@@ -94,6 +97,11 @@
   <div id="fail" class="msg" hidden></div>
 
   <form id="f" hidden autocomplete="on" onsubmit="return false">
+    <div class="card chg" id="chgBox" hidden>
+      <h2>🔄 變更訂單 <span id="chgId"></span></h2>
+      <p class="hint">原本：<span id="chgSum"></span></p>
+      <p class="hint">請直接修改下面的日期、房型或資料，按「送出變更」後，櫃檯確認會再通知您。<br>變更成功前，原本的訂單都會保留。</p>
+    </div>
     <div class="card">
       <h2><span class="n">1</span>手機號碼</h2>
       <label>手機<input id="ph" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="0912345678"></label>
@@ -122,7 +130,6 @@
     <div class="card">
       <h2><span class="n">4</span>聯絡資料</h2>
       <label>訂房人姓名<input id="nm" maxlength="30" autocomplete="name" placeholder="訂房人姓名"></label>
-      <label>入住人姓名（選填）<input id="gu" maxlength="30" placeholder="同訂房人（幫別人訂房時再填）"></label>
       <label>預計抵達時間（必填）
         <select id="ar">
           <option value="" selected disabled>請選擇</option>
@@ -130,6 +137,8 @@
         </select>
       </label>
       <label>備註（選填）<textarea id="nt" rows="2" maxlength="200" placeholder="例如：需要嬰兒床、想要高樓層、吃素"></textarea></label>
+      <label>入住人姓名（選填）<input id="gu" maxlength="30" placeholder="同訂房人（幫別人訂房時再填）"></label>
+      <label>入住人電話（選填）<input id="gp" type="tel" inputmode="tel" maxlength="20" placeholder="同訂房人（幫別人訂房時再填）"></label>
       <label class="chk"><input type="checkbox" id="needTax"> 需要開立統編收據</label>
       <div id="taxBox" hidden>
         <div class="row2">
@@ -145,7 +154,7 @@
     <div class="ok">✓</div>
     <h3>已送出訂房需求</h3>
     <div class="id" id="dId"></div>
-    <p class="hint" style="margin-top:10px">櫃檯確認房況後，會透過官方 LINE 通知您結果。<br>您現在可以關閉這個頁面。</p>
+    <p class="hint" style="margin-top:10px">櫃檯確認房況後，會透過官方 LINE 通知您結果與<b>實際金額</b>。<br>您現在可以關閉這個頁面。</p>
     <div class="sum" id="dSum"></div>
     <button type="button" class="again" id="again">＋ 再加訂一筆（可選不同日期、房型）</button>
     <p class="hint" style="font-size:12px;margin-top:8px">姓名、電話會自動帶入，只要重新選日期和房型。</p>
@@ -181,6 +190,7 @@
   var API_URL = 'https://script.google.com/macros/s/AKfycbzZsaD1ED53xcbqJ3k4J7RCw4m-ESebcut4dkp3gAKcikzd-Eb-fsijZW_fZqBSrdts/exec';
   var Q = (function () { var o = {}; location.search.replace(/^\?/, '').split('&').forEach(function (p) { if (!p) return; var i = p.indexOf('='); o[decodeURIComponent(i < 0 ? p : p.slice(0, i))] = i < 0 ? '' : decodeURIComponent(p.slice(i + 1).replace(/\+/g, ' ')); }); return o; })();
   var T = Q.t || '';
+  var CHG = String(Q.chg || '').replace(/[^0-9A-Za-z-]/g, '');
   var $ = function (id) { return document.getElementById(id); };
   var WEEK = ['日', '一', '二', '三', '四', '五', '六'];
   var data = null, quote = [], sel = {}, quoteSeq = 0;
@@ -212,6 +222,7 @@
       if (d.prefill.taxId) { $('needTax').checked = true; $('taxBox').hidden = false; $('tx').value = d.prefill.taxId; $('tt').value = d.prefill.taxTitle || ''; }
     }
     $('loading').hidden = true; $('f').hidden = false; $('bar').hidden = false;
+    startChange();
   }).catch(function () { fail('系統忙碌中，請稍後再試，或直接在官方 LINE 留言給我們。'); });
 
   $('ci').addEventListener('change', function () {
@@ -231,10 +242,11 @@
     $('dateErr').hidden = true;
     $('rooms').innerHTML = '<p class="hint">查詢房況中…</p>';
     var seq = ++quoteSeq;
-    call('getQuote', T, ci, co, $('ph').value.trim()).then(function (d) {
+    call('getQuote', T, ci, co, $('ph').value.trim(), CHG).then(function (d) {
       if (seq !== quoteSeq) return;
       if (!d.ok) { $('rooms').innerHTML = ''; $('dateErr').textContent = d.msg; $('dateErr').hidden = false; return; }
       quote = (d.rooms || []).filter(function (r) { return r.available; }); renderRooms();   // 客滿、未開放的房型不顯示
+      applyPreset();
     }).catch(function () { $('rooms').innerHTML = '<p class="err">查詢失敗，請重新選擇日期</p>'; });
   }
 
@@ -327,32 +339,60 @@
     var phone = $('ph').value.trim();
     if (!/^[0-9+\-\s()]{8,20}$/.test(phone)) { alert('請填寫正確的手機號碼'); $('ph').focus(); return; }
     if (!$('ar').value) { alert('請選擇預計抵達時間'); $('ar').focus(); return; }
+    if ($('gp').value.trim() && !/^[0-9+\-\s()]{8,20}$/.test($('gp').value.trim())) { alert('入住人電話格式不對，請確認（不知道可以留空）'); $('gp').focus(); return; }
     var taxId = $('needTax').checked ? $('tx').value.replace(/\D/g, '') : '';   // 2259-8925 也可以
     if ($('needTax').checked && !/^\d{8}$/.test(taxId)) { alert('統一編號是 8 位數字，請確認'); $('tx').focus(); return; }
     var items = picked().map(function (r) { return { room: r.name, rooms: sel[r.name] }; });
     var totalRooms = items.reduce(function (a, x) { return a + x.rooms; }, 0);
     var f = { checkin: $('ci').value, checkout: $('co').value, items: items, guests: $('gn').value,
-              name: $('nm').value.trim(), guest: $('gu').value.trim(), phone: phone, arrival: $('ar').value, note: $('nt').value.trim(),
-              taxId: taxId, taxTitle: $('needTax').checked ? $('tt').value.trim() : '' };
+              name: $('nm').value.trim(), guest: $('gu').value.trim(), guestPhone: $('gp').value.trim(), phone: phone, arrival: $('ar').value, note: $('nt').value.trim(),
+              taxId: taxId, taxTitle: $('needTax').checked ? $('tt').value.trim() : '', changeOf: CHG };
     $('sb').disabled = true; $('sb').textContent = '送出中…';
     call('submitBooking', T, f).then(function (r) {
-      $('sb').textContent = '送出訂房';
+      $('sb').textContent = CHG ? '送出變更' : '送出訂房';
       if (!r.ok) { alert(r.msg); updateTotal(); if (r.refresh) loadQuote(); return; }
       $('f').hidden = true; $('bar').hidden = true; $('done').hidden = false;
-      $('dId').textContent = '訂單編號 #' + r.id;
+      $('dId').textContent = (CHG ? '變更申請編號 #' : '訂單編號 #') + r.id;
+      if (CHG) { document.querySelector('#done h3').textContent = '已送出變更申請'; $('again').hidden = true; }
       var rows = [['入住', md(f.checkin)], ['退房', md(f.checkout) + '（' + nightsOf(f.checkin, f.checkout) + ' 晚）']];
       items.forEach(function (x, j) { rows.push([j ? '' : '房型', x.room + ' × ' + x.rooms + ' 間']); });
       rows.push(['人數', f.guests + ' 人'], ['訂房人', f.name]);
       if (f.guest && f.guest !== f.name) rows.push(['入住人', f.guest]);
+      if (f.guestPhone) rows.push(['入住人電話', f.guestPhone]);
       rows.push(['預計抵達', f.arrival]);
       if (f.taxId) rows.push(['統編', f.taxId + (f.taxTitle ? '｜' + f.taxTitle : '')]);
       if (r.daily && r.daily.length) r.daily.forEach(function (x, j) { rows.push([j ? '' : '每晚房價' + (totalRooms > 1 ? '（合計）' : ''), md(x.d) + '　NT$' + money(x.p)]); });
       rows.push(['預估總價', 'NT$' + money(r.total)]);
       var s = $('dSum'); s.innerHTML = '';
       rows.forEach(function (x) { var d = el('div'); d.appendChild(el('span', null, x[0])); d.appendChild(el('span', null, x[1])); s.appendChild(d); });
+      var est = el('p', 'est', '※ 以上為預估價格，實際金額以櫃檯確認後回覆為準。'); s.appendChild(est);
       window.scrollTo(0, 0);
     }).catch(function () { $('sb').textContent = '送出訂房'; updateTotal(); alert('送出失敗，請稍後再試，或直接在官方 LINE 留言給我們。'); });
   });
+
+  // ===== 變更訂單模式（網址有 chg=訂單編號）=====
+  var preset = null;
+  function startChange() {
+    if (!CHG) return;
+    call('getChangeData', T, CHG).then(function (c) {
+      if (!c.ok) { fail(c.msg); return; }
+      preset = c;
+      $('chgBox').hidden = false; $('chgId').textContent = '#' + c.id; $('chgSum').textContent = c.summary;
+      $('ph').value = c.phone || $('ph').value; $('nm').value = c.name || $('nm').value;
+      if (c.arrival) $('ar').value = c.arrival;
+      $('nt').value = c.note || ''; $('gu').value = c.guest || ''; $('gp').value = c.guestPhone || '';
+      $('sb').textContent = '送出變更'; $('again').hidden = true;
+      $('ci').value = c.checkin; $('co').min = addDays(c.checkin, 1); $('co').value = c.checkout;
+      document.title = '變更訂單 #' + c.id;
+      loadQuote();
+    }).catch(function () { fail('系統忙碌中，請稍後再試。'); });
+  }
+  function applyPreset() {   // 第一次報價回來後，把原訂單的房型、間數、人數帶進去
+    if (!preset) return;
+    preset.items.forEach(function (x) { var r = quote.filter(function (q) { return q.name === x.room; })[0]; if (r) sel[r.name] = Math.min(x.rooms, r.left, 5); });
+    refreshRooms(); fillGuests(); if (preset.guests) $('gn').value = Math.min(preset.guests, $('gn').options.length); updateTotal();
+    preset = null;
+  }
   // 再加訂一筆：姓名、電話、抵達時間都保留，可以改日期、選別的房型
   $('again').addEventListener('click', function () {
     $('done').hidden = true; $('f').hidden = false; $('bar').hidden = false;
