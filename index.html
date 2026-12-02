@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>線上訂房</title>
+<!-- 訂房網頁 index.html v31（2026-12-02）：放在 GitHub Pages，資料存在 Google 試算表 -->
+<style>
+  :root { --ink:#1f2a2e; --muted:#6b767a; --line:#e4e7e8; --bg:#f6f4f0; --card:#fff; --accent:#06c755; --accent-dk:#05a948; --gold:#a8854a; --warn:#c0392b; }
+  * { box-sizing:border-box; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif; -webkit-text-size-adjust:100%; }
+  header { background:linear-gradient(160deg,#1c2f57 0%,#14233f 55%,#0d1a33 100%); color:#e2c37e; padding:16px 16px 13px; text-align:center; }
+  header .brand { display:flex; align-items:flex-end; justify-content:center; gap:10px; margin:0 auto 9px; }
+  header .logo { display:block; width:auto; height:56px; }
+  header .hotel { font-family:"Microsoft JhengHei","微軟正黑體","PingFang TC","Noto Sans TC",sans-serif; font-size:21px; font-weight:700; letter-spacing:.14em; color:#e2c37e; line-height:1; margin-bottom:9px; }
+  header .sub { font-size:12.5px; font-weight:600; color:#cfb47a; letter-spacing:.14em; }
+  header .gift { width:23px; height:20px; vertical-align:-4px; margin-left:3px; }
+  main { max-width:520px; margin:0 auto; padding:14px 14px 120px; }
+  .card { background:var(--card); border-radius:14px; padding:16px; margin-bottom:12px; box-shadow:0 1px 2px rgba(0,0,0,.05); }
+  h2 { margin:0 0 12px; font-size:16px; display:flex; align-items:center; gap:8px; }
+  h2 .n { width:22px; height:22px; border-radius:50%; background:var(--gold); color:#fff; font-size:13px; display:inline-flex; align-items:center; justify-content:center; }
+  label { display:block; font-size:13px; color:var(--muted); margin-bottom:10px; }
+  input, select, textarea { display:block; width:100%; margin-top:4px; padding:11px 12px; font:inherit; color:var(--ink); background:#fff; border:1px solid var(--line); border-radius:10px; -webkit-appearance:none; appearance:none; }
+  select { background-image:linear-gradient(45deg,transparent 50%,#999 50%),linear-gradient(135deg,#999 50%,transparent 50%); background-position:calc(100% - 17px) 50%,calc(100% - 12px) 50%; background-size:5px 5px; background-repeat:no-repeat; }
+  input:focus, select:focus, textarea:focus { outline:none; border-color:var(--gold); }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .hint { font-size:13px; color:var(--muted); margin:0; }
+  .room { display:flex; gap:12px; align-items:flex-start; border:1.5px solid var(--line); border-radius:12px; padding:12px; margin:0 0 10px; color:var(--ink); cursor:pointer; }
+  .room input { width:20px; height:20px; margin:2px 0 0; padding:0; border:0; flex:none; accent-color:var(--gold); -webkit-appearance:radio; appearance:radio; }
+  .room .info { flex:1; min-width:0; }
+  .room .nm { font-weight:700; font-size:16px; }
+  .room .ds { font-size:13px; color:var(--muted); margin-top:2px; }
+  .room .pr { text-align:right; flex:none; }
+  .room .pr b { font-size:17px; color:var(--ink); }
+  .room .pr small { display:block; font-size:12px; color:var(--muted); }
+  .tag { display:inline-block; font-size:12px; padding:1px 7px; border-radius:20px; margin-top:4px; background:#fdf3e7; color:var(--gold); }
+  .room.sel { border-color:var(--gold); background:#fffbf4; }
+  .room.off { opacity:.45; cursor:not-allowed; }
+  .room.off .tag { background:#eee; color:#888; }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:#fff; border-top:1px solid var(--line); padding:10px 16px calc(10px + env(safe-area-inset-bottom)); display:flex; align-items:center; gap:12px; justify-content:space-between; }
+  .bar .tot { font-size:20px; font-weight:700; }
+  .bar .hint { font-size:12px; }
+  button { font:inherit; font-weight:700; border:0; border-radius:12px; padding:13px 22px; background:var(--accent); color:#fff; flex:none; }
+  button:disabled { background:#c9d1cc; }
+  .msg { text-align:center; padding:50px 16px; color:var(--muted); }
+  .done { text-align:center; padding:28px 18px; }
+  .done .ok { width:64px; height:64px; border-radius:50%; background:var(--accent); color:#fff; font-size:34px; display:inline-flex; align-items:center; justify-content:center; }
+  .done h3 { margin:14px 0 4px; font-size:20px; }
+  .done .id { font-size:15px; color:var(--gold); font-weight:700; letter-spacing:.05em; }
+  .sum { text-align:left; margin-top:18px; border-top:1px dashed var(--line); padding-top:14px; font-size:15px; }
+  .sum div { display:flex; justify-content:space-between; padding:3px 0; }
+  .sum span:first-child { color:var(--muted); }
+  .perks { font-size:13px; color:var(--muted); margin-top:16px; line-height:1.7; }
+  label.chk { display:flex; align-items:center; gap:8px; color:var(--ink); font-size:15px; margin:4px 0 10px; }
+  label.chk input { width:20px; height:20px; margin:0; padding:0; flex:none; -webkit-appearance:checkbox; appearance:checkbox; accent-color:var(--gold); }
+  .privacy { font-size:12px; margin-top:4px; }
+  .err { color:var(--warn); font-size:13px; margin:6px 0 0; }
+  .room .dl { font-size:12px; color:var(--muted); margin-top:6px; line-height:1.6; }
+  .room .dl span { display:inline-block; white-space:nowrap; margin-right:10px; }
+  .room .dl b { color:var(--ink); font-weight:600; }
+  .again { width:100%; margin-top:16px; background:#fff; color:var(--gold); border:1.5px solid var(--gold); }
+  .room .pr s { display:block; font-size:12px; color:var(--muted); }
+
+  /* 處理訂單頁 */
+  .ac .r { display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-bottom:1px solid #eef0ee; }
+  .ac .r span { color:var(--muted); flex:none; } .ac .r b { text-align:right; font-weight:600; word-break:break-all; white-space:pre-line; }
+  .ac h1 { font-size:20px; margin:0 0 2px; } .ac .oid { color:var(--gold); font-weight:700; letter-spacing:.04em; }
+  .st { display:inline-block; padding:2px 10px; border-radius:20px; font-size:14px; font-weight:700; }
+  .st.p { background:#fff2cc; color:#7a5600; } .st.d { background:#e6e8e6; color:#5f6b67; }
+  .ac.isdone .card { filter:grayscale(1); opacity:.75; }
+  .btns { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px; } .btns button { width:100%; padding:14px; }
+  .b-full { background:#7a5600; } .b-cancel { background:#a33; } .b-ghost { background:#e6e8e6; color:var(--ink); }
+  #ask { margin-top:14px; padding:14px; border-radius:12px; background:#fff6e0; } #ask p { margin:0 0 10px; font-weight:700; }
+  #res { white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img class="logo" alt="" src="data:image/png;base64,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"><div class="hotel" id="hotel">企業家大飯店</div></div>
+  <div class="sub">官方 LINE 專屬會員禮遇<svg class="gift" viewBox="0 0 28 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" d="M3 11h14v10H3zM2 8h16v3H2zM10 8v13"/><path fill="none" stroke="currentColor" stroke-width="1.7" d="M10 8C8.5 4.8 5 4.6 5.4 6.6 5.7 8 8 8 10 8Zm0 0c1.5-3.2 5-3.4 4.6-1.4C14.3 8 12 8 10 8Z"/><path fill="currentColor" d="M23 2l.9 2.3L26 5l-2.1.8L23 8l-.9-2.2L20 5l2.1-.7L23 2Zm-1.5 8 .5 1.2 1.2.5-1.2.5-.5 1.2-.5-1.2-1.2-.5 1.2-.5.5-1.2Z"/></svg></div>
+</header>
+
+<main id="bookMain">
+  <div id="loading" class="msg">載入中…</div>
+  <div id="fail" class="msg" hidden></div>
+
+  <form id="f" hidden autocomplete="on" onsubmit="return false">
+    <div class="card">
+      <h2><span class="n">1</span>選擇日期</h2>
+      <div class="row2">
+        <label>入住日<input type="date" id="ci" required></label>
+        <label>退房日<input type="date" id="co" required></label>
+      </div>
+      <p class="hint" id="nights">請選擇入住與退房日期</p>
+      <p class="err" id="dateErr" hidden></p>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">2</span>選擇房型</h2>
+      <div id="rooms"><p class="hint">選好日期後，會顯示可訂房型與價格</p></div>
+      <p class="hint" style="margin-top:4px">想訂兩種房型嗎？先送出一種，完成畫面可以按「再加訂另一種房型」。</p>
+      <div class="row2" id="qty" hidden>
+        <label>間數<select id="rn"></select></label>
+        <label>人數<select id="gn"></select></label>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">3</span>聯絡資料</h2>
+      <label>姓名<input id="nm" maxlength="30" autocomplete="name" placeholder="入住人姓名"></label>
+      <label>手機<input id="ph" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="0912345678"></label>
+      <label>預計抵達時間（必填）
+        <select id="ar">
+          <option value="" selected disabled>請選擇</option>
+          <option>17:00 前</option><option>17:00–19:00</option><option>19:00–21:00</option><option>21:00 後</option>
+        </select>
+      </label>
+      <label>備註（選填）<textarea id="nt" rows="2" maxlength="200" placeholder="例如：需要嬰兒床、想要高樓層、吃素"></textarea></label>
+      <label class="chk"><input type="checkbox" id="needTax"> 需要開立統編收據</label>
+      <div id="taxBox" hidden>
+        <div class="row2">
+          <label>統一編號<input id="tx" inputmode="numeric" maxlength="10" placeholder="8 位數字"></label>
+          <label>發票抬頭<input id="tt" maxlength="40" placeholder="公司名稱"></label>
+        </div>
+      </div>
+      <p class="hint privacy">您提供的資料只用於這次訂房與入住服務，不會提供給第三方。</p>
+    </div>
+  </form>
+
+  <div id="done" class="card done" hidden>
+    <div class="ok">✓</div>
+    <h3>已送出訂房需求</h3>
+    <div class="id" id="dId"></div>
+    <p class="hint" style="margin-top:10px">櫃檯確認房況後，會透過官方 LINE 通知您結果。<br>您現在可以關閉這個頁面。</p>
+    <div class="sum" id="dSum"></div>
+    <button type="button" class="again" id="again">＋ 再加訂另一種房型（同樣日期）</button>
+    <div class="perks">💎 官方 LINE 會員禮遇：入住免填資料・房型優先升等</div>
+  </div>
+</main>
+
+
+<main id="acMain" class="ac" hidden>
+  <div id="acLoading" class="msg">載入中…</div>
+  <div id="acView" hidden>
+    <div class="card"><h1 id="acH"></h1><div class="oid" id="acId"></div><p id="acSt"></p><div id="acRows"></div></div>
+    <div class="card" id="act" hidden>
+      <label>處理人（會記錄在訂單上）<input id="who" maxlength="20" placeholder="例如：小美"></label>
+      <label>付款方式（確認後會把付款資訊傳給客人）<select id="pay"></select></label>
+      <label>給客人的留言（選填）<textarea id="note" rows="2" maxlength="200" placeholder="例如：已幫您升等"></textarea></label>
+      <div class="btns" id="acBtns"><button type="button" data-k="ok">✅ 確認訂房</button><button type="button" class="b-full" data-k="full">🈵 客滿</button></div>
+      <div class="btns" id="acCancelBox" hidden><button type="button" class="b-cancel" data-k="cancel" style="grid-column:1/3">❎ 取消這張訂單（客人臨時取消時才需要）</button></div>
+      <div id="ask" hidden><p id="askT"></p><div class="btns"><button type="button" class="b-ghost" id="askBack">返回</button><button type="button" id="go">確定送出</button></div></div>
+    </div>
+    <div class="card" id="res" hidden></div>
+  </div>
+</main>
+
+<div class="bar" id="bar" hidden>
+  <div><div class="tot" id="tot">NT$ —</div><div class="hint" id="totd">尚未選擇房型</div></div>
+  <button id="sb" disabled>送出訂房</button>
+</div>
+
+<script>
+  // ★ 這裡是 Google Apps Script 部署的網址（結尾 /exec）。重新「新增部署作業」換了網址時才需要改。
+  var API_URL = 'https://script.google.com/macros/s/AKfycbzZsaD1ED53xcbqJ3k4J7RCw4m-ESebcut4dkp3gAKcikzd-Eb-fsijZW_fZqBSrdts/exec';
+  var Q = (function () { var o = {}; location.search.replace(/^\?/, '').split('&').forEach(function (p) { if (!p) return; var i = p.indexOf('='); o[decodeURIComponent(i < 0 ? p : p.slice(0, i))] = i < 0 ? '' : decodeURIComponent(p.slice(i + 1).replace(/\+/g, ' ')); }); return o; })();
+  var T = Q.t || '';
+  var $ = function (id) { return document.getElementById(id); };
+  var WEEK = ['日', '一', '二', '三', '四', '五', '六'];
+  var data = null, quote = [], sel = null, quoteSeq = 0;
+
+  // 向 Google 試算表的程式拿資料（不帶 Google 登入資訊，所以登入幾個 Google 帳號都沒關係）
+  function call(fn) {
+    var args = Array.prototype.slice.call(arguments, 1);
+    var url = API_URL + '?fn=' + encodeURIComponent(fn) + '&a=' + encodeURIComponent(JSON.stringify(args)) + '&_=' + Date.now();
+    return fetch(url, { method: 'GET', credentials: 'omit', redirect: 'follow', cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+  function addDays(s, n) { var d = new Date(s + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+  function nightsOf(a, b) { return Math.round((new Date(b + 'T00:00:00Z') - new Date(a + 'T00:00:00Z')) / 864e5); }
+  function md(s) { var d = new Date(s + 'T00:00:00Z'); return (d.getUTCMonth() + 1) + '/' + d.getUTCDate() + '(' + WEEK[d.getUTCDay()] + ')'; }
+  function money(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function fail(msg) { $('loading').hidden = true; $('f').hidden = true; $('bar').hidden = true; $('fail').hidden = false; $('fail').textContent = msg; }
+
+  if (!Q.o && !T) fail('請從官方 LINE 輸入「訂房」開啟訂房頁面 🙏');
+  else if (!Q.o) call('getFormData', T).then(function (d) {
+    if (!d.ok) return fail(d.msg);
+    data = d;
+    $('hotel').textContent = d.hotelName;
+    document.title = d.hotelName + '｜線上訂房';
+    $('ci').min = d.minDate; $('ci').max = d.maxDate;
+    $('co').min = addDays(d.minDate, 1); $('co').max = addDays(d.maxDate, d.maxNights);
+    if (d.prefill) {
+      $('nm').value = d.prefill.name || ''; $('ph').value = d.prefill.phone || '';
+      if (d.prefill.taxId) { $('needTax').checked = true; $('taxBox').hidden = false; $('tx').value = d.prefill.taxId; $('tt').value = d.prefill.taxTitle || ''; }
+    }
+    $('loading').hidden = true; $('f').hidden = false; $('bar').hidden = false;
+  }).catch(function () { fail('系統忙碌中，請稍後再試，或直接在官方 LINE 留言給我們。'); });
+
+  $('ci').addEventListener('change', function () {
+    var ci = $('ci').value; if (!ci) return;
+    $('co').min = addDays(ci, 1);
+    if (!$('co').value || $('co').value <= ci) $('co').value = addDays(ci, 1);
+    loadQuote();
+  });
+  $('co').addEventListener('change', loadQuote);
+
+  function loadQuote() {
+    var ci = $('ci').value, co = $('co').value;
+    sel = null; $('qty').hidden = true; updateTotal();
+    if (!ci || !co) return;
+    var n = nightsOf(ci, co);
+    $('nights').textContent = n > 0 ? md(ci) + ' 入住 → ' + md(co) + ' 退房，共 ' + n + ' 晚' : '';
+    $('dateErr').hidden = true;
+    $('rooms').innerHTML = '<p class="hint">查詢房況中…</p>';
+    var seq = ++quoteSeq;
+    call('getQuote', T, ci, co).then(function (d) {
+      if (seq !== quoteSeq) return;
+      if (!d.ok) { $('rooms').innerHTML = ''; $('dateErr').textContent = d.msg; $('dateErr').hidden = false; return; }
+      quote = (d.rooms || []).filter(function (r) { return r.available; }); renderRooms();   // 客滿、未開放的房型不顯示
+    }).catch(function () { $('rooms').innerHTML = '<p class="err">查詢失敗，請重新選擇日期</p>'; });
+  }
+
+  function renderRooms() {
+    var box = $('rooms'); box.innerHTML = '';
+    if (!quote.length) { box.appendChild(el('p', 'hint', '這段日期的房間都已訂滿或未開放，請換個日期試試，或直接在官方 LINE 留言詢問我們 🙏')); return; }
+    quote.forEach(function (r, i) {
+      var lab = el('label', 'room' + (r.available ? '' : ' off'));
+      var rb = el('input'); rb.type = 'radio'; rb.name = 'rm'; rb.value = i; rb.disabled = !r.available;
+      var info = el('div', 'info');
+      info.appendChild(el('div', 'nm', r.name));
+      if (r.desc) info.appendChild(el('div', 'ds', r.desc));
+      if (r.daily && r.daily.length) {   // 每晚的價格
+        var dl = el('div', 'dl');
+        r.daily.forEach(function (x) { var sp = el('span', null, md(x.d) + ' '); sp.appendChild(el('b', null, '$' + money(x.p))); dl.appendChild(sp); });
+        info.appendChild(dl);
+      }
+      info.appendChild(el('span', 'tag', r.available ? (r.left <= 3 ? '僅剩 ' + r.left + ' 間' : '可預訂') + '・最多 ' + r.maxGuests + ' 人' : (r.total ? '已客滿' : '此日期未開放')));
+      var pr = el('div', 'pr');
+      if (r.total) {
+        if (r.base > r.total) pr.appendChild(el('s', null, 'NT$' + money(r.base)));
+        pr.appendChild(el('b', null, 'NT$' + money(r.total))); pr.appendChild(el('small', null, r.nights + ' 晚合計'));
+      }
+      lab.appendChild(rb); lab.appendChild(info); lab.appendChild(pr);
+      rb.addEventListener('change', function () { pick(i); });
+      box.appendChild(lab);
+    });
+  }
+
+  function pick(i) {
+    sel = quote[i];
+    Array.prototype.forEach.call(document.querySelectorAll('.room'), function (e, j) { e.classList.toggle('sel', j === i); });
+    var rn = $('rn'); rn.innerHTML = '';
+    for (var k = 1; k <= Math.min(sel.left, 5); k++) rn.appendChild(new Option(k + ' 間', k));
+    fillGuests(); $('qty').hidden = false; updateTotal();
+  }
+  function fillGuests() {
+    var gn = $('gn'), prev = Number(gn.value) || sel.maxGuests, max = sel.maxGuests * Number($('rn').value);
+    gn.innerHTML = '';
+    for (var k = 1; k <= max; k++) gn.appendChild(new Option(k + ' 人', k));
+    gn.value = Math.min(prev, max);
+  }
+  $('rn').addEventListener('change', function () { fillGuests(); updateTotal(); });
+  ['nm', 'ph'].forEach(function (id) { $(id).addEventListener('input', updateTotal); });
+
+  function updateTotal() {
+    if (!sel) { $('tot').textContent = 'NT$ —'; $('totd').textContent = '尚未選擇房型'; }
+    else {
+      var rn = Number($('rn').value) || 1;
+      $('tot').textContent = 'NT$' + money(sel.total * rn);
+      $('totd').textContent = sel.name + ' × ' + rn + ' 間・' + sel.nights + ' 晚';
+    }
+    $('sb').disabled = !(sel && $('nm').value.trim() && $('ph').value.trim().length >= 8);
+  }
+
+  $('needTax').addEventListener('change', function () { $('taxBox').hidden = !this.checked; });
+  // 打完電話：到客人名單找預先建好的資料，自動帶出統編、抬頭
+  $('ph').addEventListener('change', function () {
+    var v = $('ph').value.trim();
+    if (v.replace(/\D/g, '').length < 8) return;
+    call('phoneLookup', T, v).then(function (r) {
+      if (!r) return;
+      if (r.name && !$('nm').value.trim()) $('nm').value = r.name;
+      if (r.taxId && !$('tx').value.trim()) { $('needTax').checked = true; $('taxBox').hidden = false; $('tx').value = r.taxId; $('tt').value = r.taxTitle || ''; }
+      updateTotal();
+    }).catch(function () {});
+  });
+  $('sb').addEventListener('click', function () {
+    var phone = $('ph').value.trim();
+    if (!/^[0-9+\-\s()]{8,20}$/.test(phone)) { alert('請填寫正確的手機號碼'); $('ph').focus(); return; }
+    if (!$('ar').value) { alert('請選擇預計抵達時間'); $('ar').focus(); return; }
+    var taxId = $('needTax').checked ? $('tx').value.replace(/\D/g, '') : '';   // 2259-8925 也可以
+    if ($('needTax').checked && !/^\d{8}$/.test(taxId)) { alert('統一編號是 8 位數字，請確認'); $('tx').focus(); return; }
+    var f = { checkin: $('ci').value, checkout: $('co').value, room: sel.name, rooms: $('rn').value, guests: $('gn').value,
+              name: $('nm').value.trim(), phone: phone, arrival: $('ar').value, note: $('nt').value.trim(),
+              taxId: taxId, taxTitle: $('needTax').checked ? $('tt').value.trim() : '' };
+    $('sb').disabled = true; $('sb').textContent = '送出中…';
+    call('submitBooking', T, f).then(function (r) {
+      $('sb').textContent = '送出訂房';
+      if (!r.ok) { alert(r.msg); updateTotal(); if (r.refresh) loadQuote(); return; }
+      $('f').hidden = true; $('bar').hidden = true; $('done').hidden = false;
+      $('dId').textContent = '訂單編號 #' + r.id;
+      var rows = [['入住', md(f.checkin)], ['退房', md(f.checkout) + '（' + nightsOf(f.checkin, f.checkout) + ' 晚）'],
+                  ['房型', f.room + ' × ' + f.rooms + ' 間'], ['人數', f.guests + ' 人'], ['姓名', f.name], ['預計抵達', f.arrival]];
+      if (f.taxId) rows.push(['統編', f.taxId + (f.taxTitle ? '｜' + f.taxTitle : '')]);
+      if (r.daily && r.daily.length) r.daily.forEach(function (x, j) { rows.push([j ? '' : '每晚房價' + (Number(f.rooms) > 1 ? '（每間）' : ''), md(x.d) + '　NT$' + money(x.p)]); });
+      rows.push(['預估總價', 'NT$' + money(r.total)]);
+      var s = $('dSum'); s.innerHTML = '';
+      rows.forEach(function (x) { var d = el('div'); d.appendChild(el('span', null, x[0])); d.appendChild(el('span', null, x[1])); s.appendChild(d); });
+      window.scrollTo(0, 0);
+    }).catch(function () { $('sb').textContent = '送出訂房'; updateTotal(); alert('送出失敗，請稍後再試，或直接在官方 LINE 留言給我們。'); });
+  });
+  // 再加訂另一種房型：日期、姓名、電話都保留，重新查房況
+  $('again').addEventListener('click', function () {
+    $('done').hidden = true; $('f').hidden = false; $('bar').hidden = false;
+    sel = null; $('qty').hidden = true; $('nt').value = ''; updateTotal(); loadQuote();
+    setTimeout(function () { $('rooms').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50);
+  });
+
+  // ===== 處理訂單模式（網址有 ?o=訂單編號&k=處理碼）=====
+  if (Q.o) (function () {
+    $('bookMain').hidden = true; $('acMain').hidden = false; document.title = '處理訂單 #' + Q.o;
+    var kind = '', O = null;
+    function row(a, b) { if (!b) return; var d = el('div', 'r'); d.appendChild(el('span', null, a)); d.appendChild(el('b', null, b)); $('acRows').appendChild(d); }
+    call('getActionOrder', Q.o, Q.k || '').then(function (o) {
+      $('acLoading').hidden = true;
+      if (!o || !o.ok) { $('acLoading').hidden = false; $('acLoading').textContent = (o && o.msg) || '找不到這張訂單。'; return; }
+      O = o; $('acView').hidden = false;
+      if (o.hotel) $('hotel').textContent = o.hotel; document.querySelector('header .sub').textContent = '櫃檯｜處理訂單';
+      $('acH').textContent = o.pending ? '待處理訂單' : '這張訂單已處理';
+      $('acId').textContent = '#' + o.id;
+      var st = el('span', 'st ' + (o.pending ? 'p' : 'd'), o.status); $('acSt').appendChild(st);
+      if (!o.pending) $('acSt').appendChild(el('span', 'hint', '  ' + (o.handler || '') + ' ' + (o.handledAt || '')));
+      row('姓名', o.name); row('電話', o.phone); row('入住', o.stay); row('房型', o.room); row('預計抵達', o.arrival);
+      row('預估總價', o.total); row('每晚房價', String(o.daily || '').replace(/、/g, '\n')); row('客群', o.seg); row('備註', o.note); row('偏好', o.prefs); row('⚠️ 櫃檯註記', o.memo);
+      row('統編', o.tax); row('付款方式', o.pay);
+      if (!o.pending) $('acMain').classList.add('isdone');
+      if (o.pending || o.confirmed) {
+        $('act').hidden = false;
+        (o.pays || []).forEach(function (n) { var op = el('option', null, n); if (n === o.pay) op.selected = true; $('pay').appendChild(op); });
+        try { $('who').value = localStorage.getItem('who') || ''; } catch (e) {}
+        if (!o.pending) { $('acBtns').hidden = true; $('acCancelBox').hidden = false; $('pay').parentNode.hidden = true; $('note').parentNode.hidden = true; }
+      }
+    }).catch(function () { $('acLoading').textContent = '網路不穩，請重新整理這個頁面。'; });
+    var ASK = function (k) { return { ok: '確定要通知「' + O.name + '」訂房成功，並扣 ' + O.rooms + ' 間房嗎？', full: '確定要通知「' + O.name + '」客滿嗎？', cancel: '確定要取消這張訂單、通知客人並補回房數嗎？' }[k]; };
+    Array.prototype.forEach.call(document.querySelectorAll('#act button[data-k]'), function (b) {
+      b.addEventListener('click', function () { kind = b.getAttribute('data-k'); $('askT').textContent = ASK(kind); $('ask').hidden = false; $('go').className = kind === 'ok' ? '' : (kind === 'full' ? 'b-full' : 'b-cancel'); });
+    });
+    $('askBack').addEventListener('click', function () { $('ask').hidden = true; });
+    $('go').addEventListener('click', function () {
+      var b = $('go'); b.disabled = true; b.textContent = '處理中…';
+      var who = $('who').value.trim(); try { localStorage.setItem('who', who); } catch (e) {}
+      call('staffAction', Q.o, Q.k || '', kind, $('note').value.trim(), who, $('pay').value || '').then(function (r) {
+        $('act').hidden = true; $('res').hidden = false; $('res').textContent = (r && (r.text || r.msg)) || '已送出';
+        if (r && r.ok) $('acMain').classList.add('isdone'); window.scrollTo(0, 0);
+      }).catch(function () { b.disabled = false; b.textContent = '確定送出'; alert('網路不穩，請再試一次'); });
+    });
+  })();
+</script>
+</body>
+</html>
